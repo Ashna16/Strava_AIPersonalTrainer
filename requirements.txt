@@ -1,0 +1,6 @@
+guildai>=0.9
+redis>=5.0
+python-dotenv>=1.0.0
+requests>=2.28.0
+# Guild 0.9 imports pkg_resources (not on setuptools 82+ by default in some envs)
+setuptools>=69.5.1,<82

@@ -1,0 +1,20 @@
+{
+  "name": "stravalivecoach",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "guild:train": "bash scripts/guild-experiment.sh",
+    "guild:view": "bash scripts/guild-view.sh",
+    "tunnel": "npx --yes localtunnel --port 8000",
+    "vapi:secret": "bash scripts/gen-vapi-secret.sh"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "ioredis": "^5.4.1"
+  }
+}

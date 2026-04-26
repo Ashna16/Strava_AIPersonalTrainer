@@ -1,0 +1,23 @@
+{
+  "goal_pace_sec": 330,
+  "pace_readings": [
+    345,
+    360,
+    370
+  ],
+  "statuses": [
+    "on_track",
+    "struggling",
+    "struggling"
+  ],
+  "fading_rule_last_three": false,
+  "metrics": {
+    "goal_pace_sec": 330.0,
+    "samples": 3.0,
+    "on_track_rate": 0.3333333333333333,
+    "pushing_rate": 0.0,
+    "struggling_rate": 0.6666666666666666,
+    "coach_score": 0.16666666666666666,
+    "fading_rule_triggered": 0.0
+  }
+}

@@ -1,0 +1,2296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STRAVA Live Coach Demo</title>
+  <style>
+    :root {
+      --bg: #0F1117;
+      --card: #1A1D27;
+      --text: #FFFFFF;
+      --muted: #A6ADC8;
+      --strava: #FC4C02;
+      --green: #00C48C;
+      --yellow: #FFB400;
+      --red: #FF5A5F;
+      --line: rgba(255, 255, 255, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    html,
+    body {
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+    }
+
+    body {
+      font-family: Inter, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+    }
+
+    .app {
+      max-width: 1300px;
+      margin: 0 auto;
+      height: calc(100vh - 32px);
+      max-height: calc(100vh - 32px);
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      gap: 16px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .topbar {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.2rem;
+      letter-spacing: 0.02em;
+    }
+
+    .brand small {
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .brand .accent {
+      color: var(--strava);
+      font-weight: 700;
+    }
+
+    .top-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .top-controls label {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .goal-input {
+      width: 100px;
+      background: #11151f;
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.95rem;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:hover:not(:disabled) { transform: translateY(-1px); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .start-btn { background: var(--strava); color: #fff; }
+    .end-btn { background: #2b3140; color: #f2f5ff; }
+
+    .main {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 16px;
+      min-height: 0;
+      max-height: 100%;
+      overflow: hidden;
+      align-items: stretch;
+    }
+
+    .main > .panel {
+      min-height: 0;
+    }
+
+    .app > .main {
+      min-height: 0;
+    }
+
+    .main > .panel.coach-panel {
+      height: 100%;
+    }
+
+    .main > .panel.stats-layout {
+      height: 100%;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px;
+      min-height: 0;
+    }
+
+    .stats-layout {
+      display: grid;
+      grid-template-rows: auto auto auto auto auto;
+      gap: 14px;
+      min-height: 0;
+      height: 100%;
+    }
+
+    .pace-main {
+      text-align: center;
+      padding: 6px 0 2px;
+    }
+
+    .pace-main h2 {
+      margin: 0;
+      font-size: clamp(2.25rem, min(7vw, 10vh), 5rem);
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+
+    .subtle {
+      color: var(--muted);
+      font-size: 0.82rem;
+      margin-top: 6px;
+    }
+
+    .slider-card {
+      background: #131724;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .slider-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      appearance: none;
+      height: 8px;
+      border-radius: 999px;
+      background: #2a3142;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--strava);
+      border: 2px solid #fff;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--strava);
+      border: 2px solid #fff;
+      cursor: pointer;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .metric {
+      background: #131724;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .metric p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+    }
+
+    .metric h3 {
+      margin: 7px 0 0;
+      font-size: 1.7rem;
+    }
+
+    .status-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .status {
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.86rem;
+      padding: 8px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .status.track { background: var(--green); color: #052f23; }
+    .status.hard { background: var(--yellow); color: #3E2900; }
+    .status.struggle { background: var(--red); color: #420E12; }
+
+    .spark-card {
+      background: #131724;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+      min-height: 0;
+      max-height: min(200px, 30vh);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .spark-card p {
+      margin: 0 0 8px;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    .sparkline {
+      flex: 1;
+      min-height: 56px;
+      max-height: 120px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 7px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .spark-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #88b2ff;
+      box-shadow: 0 0 0 3px rgba(136, 178, 255, 0.2);
+      transition: transform 0.2s ease;
+    }
+
+    .coach-panel {
+      display: grid;
+      grid-template-rows: auto auto minmax(0, 1fr) auto;
+      min-height: 0;
+      max-height: 100%;
+      overflow-x: hidden;
+      overflow-y: auto;
+    }
+
+    .athlete-context-card {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px 8px;
+      margin-bottom: 8px;
+      background: #141824;
+      font-size: 0.82rem;
+      line-height: 1.4;
+    }
+
+    .athlete-context-card h4 {
+      margin: 0 0 8px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    .athlete-context-card dl {
+      margin: 0;
+      padding: 0;
+    }
+
+    .athlete-context-card dt {
+      color: var(--muted);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-top: 6px;
+    }
+
+    .athlete-context-card dt:first-child {
+      margin-top: 0;
+    }
+
+    .athlete-context-card dd {
+      margin: 2px 0 0;
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+
+    .senso-badge {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--line);
+      font-size: 0.7rem;
+      color: #64748b;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .coach-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--strava);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: #fff;
+      font-size: 0.82rem;
+    }
+
+    .coach-header h3 {
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    .coach-header small {
+      color: var(--muted);
+    }
+
+    .feed-scroll {
+      min-height: 0;
+      height: 100%;
+      max-height: none;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #11151f;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .feed {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 10px 8px 10px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .msg {
+      background: #131724;
+      border-radius: 10px;
+      padding: 10px 10px 10px 12px;
+      border-left: 4px solid var(--green);
+    }
+
+    .msg.warn { border-left-color: var(--yellow); }
+    .msg.alert { border-left-color: var(--red); }
+
+    .msg-time {
+      color: var(--muted);
+      font-size: 0.72rem;
+      margin-bottom: 3px;
+    }
+
+    .msg-body {
+      margin: 0;
+      line-height: 1.35;
+      font-size: 0.92rem;
+    }
+
+    .voice-strip {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+    }
+
+    .voice-label {
+      margin: 0 0 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .voice-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .voice-mic {
+      flex-shrink: 0;
+      background: var(--strava);
+      color: #fff;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: 700;
+      cursor: pointer;
+      border: none;
+    }
+
+    .voice-mic:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+
+    .voice-mic.listening {
+      opacity: 0.85;
+      animation: pulse-mic 1s ease infinite;
+    }
+
+    @keyframes pulse-mic {
+      50% { opacity: 0.55; }
+    }
+
+    .voice-speak-toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .voice-speak-toggle input {
+      accent-color: var(--strava);
+    }
+
+    .voice-row input {
+      flex: 1;
+      min-width: 0;
+      background: #11151f;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+
+    .voice-send {
+      flex-shrink: 0;
+      background: #2b3140;
+      color: #fff;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid var(--line);
+    }
+
+    .voice-send:hover:not(:disabled) {
+      background: #343d52;
+    }
+
+    .voice-vapi {
+      flex-shrink: 0;
+      background: #3730a3;
+      color: #fff;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid #4c46a8;
+    }
+
+    .voice-vapi:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+
+    .voice-vapi.listening {
+      opacity: 0.9;
+      animation: pulse-mic 1s ease infinite;
+    }
+
+    .vapi-ptt-wrap {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .vapi-ptt-wrap.visible {
+      display: flex;
+    }
+
+    .vapi-ptt {
+      flex-shrink: 0;
+      background: #14532d;
+      color: #fff;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid #166534;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .vapi-ptt:active,
+    .vapi-ptt.active {
+      background: #22c55e;
+      color: #052e16;
+    }
+
+    .vapi-ptt-hint {
+      font-size: 0.75rem;
+      color: var(--muted);
+      max-width: 420px;
+      line-height: 1.35;
+    }
+
+    .route-panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px 16px;
+    }
+
+    .route-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+
+    .route-head h3 {
+      margin: 0;
+      font-size: 0.95rem;
+    }
+
+    .route-label {
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .route-svg {
+      width: 100%;
+      height: 132px;
+      background: #131724;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      overflow: hidden;
+      display: block;
+    }
+
+    .route-ground {
+      fill: url(#routeGroundFade);
+      pointer-events: none;
+    }
+
+    .route-scene {
+      transition: opacity 0.4s ease;
+    }
+
+    .route-segment {
+      fill: none;
+      stroke-width: 4.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: d 0.85s cubic-bezier(0.33, 1, 0.68, 1), stroke 0.35s ease, opacity 0.35s ease;
+    }
+
+    .route-street-label {
+      font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      fill: #94a3b8;
+      letter-spacing: 0.02em;
+      paint-order: stroke fill;
+      stroke: #0f1117;
+      stroke-width: 3px;
+      pointer-events: none;
+    }
+
+    .route-grade-icon {
+      pointer-events: none;
+    }
+
+    .route-segment.route-stroke-original {
+      stroke: var(--strava);
+    }
+
+    .route-segment.route-stroke-flatter {
+      stroke: var(--green);
+    }
+
+    .route-segment.route-stroke-shorter {
+      stroke: #38bdf8;
+    }
+
+    .route-segment.route-stroke-terrain {
+      stroke: #fbbf24;
+    }
+
+    .route-segment.route-stroke-mixed {
+      stroke: #c084fc;
+    }
+
+    @media (max-width: 1020px) {
+      body {
+        overflow-y: auto;
+      }
+
+      .app {
+        height: auto;
+        max-height: none;
+        min-height: calc(100vh - 32px);
+        overflow: visible;
+      }
+
+      .main {
+        grid-template-columns: 1fr;
+        max-height: none;
+        overflow: visible;
+      }
+
+      .coach-panel {
+        max-height: none;
+      }
+    }
+
+    /** Wide layout: allow page scroll so coach input + Hold to talk are never trapped below the fold. */
+    @media (min-width: 1021px) {
+      html,
+      body {
+        overflow-x: hidden;
+        overflow-y: auto;
+      }
+
+      .app {
+        height: auto;
+        min-height: calc(100vh - 32px);
+        max-height: none;
+        overflow: visible;
+      }
+
+      .main {
+        max-height: none;
+        overflow: visible;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <h1><span class="accent">STRAVA</span> Live Coach</h1>
+        <small>Browser mic + STRAVA server · Vapi for phone/web calls (webhook) · Redis · Strava</small>
+      </div>
+      <div class="top-controls">
+        <label for="goalPaceInput">Goal Pace</label>
+        <input id="goalPaceInput" class="goal-input" value="5:30" />
+        <button id="startBtn" class="start-btn">Start Run</button>
+        <button id="endBtn" class="end-btn" disabled>End Run</button>
+      </div>
+    </header>
+
+    <section class="main">
+      <article class="panel stats-layout">
+        <div class="pace-main">
+          <h2 id="paceDisplay">5:45 /km</h2>
+          <div class="subtle">Live current pace</div>
+        </div>
+
+        <div class="slider-card">
+          <div class="slider-row">
+            <span>4:00 /km</span>
+            <span>7:30 /km</span>
+          </div>
+          <input id="paceSlider" type="range" min="240" max="450" value="345" />
+        </div>
+
+        <div class="metrics">
+          <div class="metric">
+            <p>Distance</p>
+            <h3 id="distanceDisplay">0.00 km</h3>
+          </div>
+          <div class="metric">
+            <p>Elapsed</p>
+            <h3 id="elapsedDisplay">00:00</h3>
+          </div>
+          <div class="metric">
+            <p>Heart Rate</p>
+            <h3 id="heartDisplay">155 bpm</h3>
+          </div>
+          <div class="metric">
+            <p>Goal Pace</p>
+            <h3 id="goalDisplay">5:30 /km</h3>
+          </div>
+        </div>
+
+        <div class="status-wrap">
+          <div id="statusBadge" class="status track">ON TRACK</div>
+        </div>
+
+        <div class="spark-card">
+          <p>Pace history (last 10)</p>
+          <div id="sparkline" class="sparkline"></div>
+        </div>
+      </article>
+
+      <article class="panel coach-panel">
+        <div class="coach-header">
+          <div class="avatar">AI</div>
+          <div>
+            <h3>AI Coach Feed</h3>
+            <small>Real-time pace guidance</small>
+          </div>
+        </div>
+        <aside class="athlete-context-card" aria-label="Athlete context">
+          <h4>Athlete Context</h4>
+          <dl>
+            <dt>Goal</dt>
+            <dd>Half Marathon in 3 weeks</dd>
+            <dt>Training week</dt>
+            <dd>8 of 12</dd>
+            <dt>Today</dt>
+            <dd>Tempo run</dd>
+          </dl>
+          <div class="senso-badge">Memory · Senso</div>
+        </aside>
+        <div class="feed-scroll">
+          <div id="coachFeed" class="feed"></div>
+        </div>
+        <div class="voice-strip">
+          <p id="voiceHelpLabel" class="voice-label">
+            <strong>Listen</strong> = your mic (Chrome, Edge, Safari). If the browser cannot use Google speech (VPN/firewall), we record a short clip and transcribe with Gemini. <strong>Send</strong> = type a line. Use <code>http://localhost:8000/demo.html</code> (not <code>file://</code>).
+          </p>
+          <div class="voice-row">
+            <input id="voiceInput" type="text" placeholder='Try: "I am tired"' autocomplete="off" />
+            <button type="button" id="voiceMicBtn" class="voice-mic" title="Speak to coach (browser speech recognition)">Listen</button>
+            <button type="button" id="voiceVapiBtn" class="voice-vapi" hidden title="Voice through Vapi (shows in Vapi Logs)">Vapi</button>
+            <button type="button" id="voiceSendBtn" class="voice-send">Send</button>
+          </div>
+          <label class="voice-speak-toggle">
+            <input type="checkbox" id="voiceSpeakToggle" checked />
+            <span id="voiceSpeakLabel">Read coach replies aloud (browser voice)</span>
+          </label>
+          <div id="vapiPttWrap" class="vapi-ptt-wrap">
+            <button type="button" id="vapiPttBtn" class="vapi-ptt">Hold to talk</button>
+            <span class="vapi-ptt-hint"
+              >While a Vapi session is open, your mic is muted until you hold this button. Release when you have finished your line so the coach can answer once.</span>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="route-panel">
+      <div class="route-head">
+        <h3>Route Adaptation</h3>
+        <div id="routeLabel" class="route-label">Original route</div>
+      </div>
+      <svg class="route-svg" viewBox="0 0 900 168" preserveAspectRatio="xMidYMid meet">
+        <defs>
+          <linearGradient id="routeGroundFade" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#1a2030" stop-opacity="0" />
+            <stop offset="55%" stop-color="#1a2030" stop-opacity="0.45" />
+            <stop offset="100%" stop-color="#0c0e14" stop-opacity="0.95" />
+          </linearGradient>
+        </defs>
+        <rect class="route-ground" x="0" y="0" width="900" height="168" />
+        <g id="routeScene" class="route-scene"></g>
+      </svg>
+    </section>
+  </div>
+
+  <script>
+    const MIN_PACE = 240;
+    const MAX_PACE = 450;
+    const DISTANCE_STEP_KM = 0.05;
+    const DISTANCE_TICK_MS = 3000;
+    const COACH_TICK_MS = 24000;
+    const SESSION_POST_MIN_MS = 5000;
+    const PACE_SLIDER_DEBOUNCE_MS = 220;
+    /** Min time between trackpad coach lines (chat + read-aloud). */
+    const PACE_TRACKPAD_COOLDOWN_MS = 5000;
+    /** Ignore tiny slider nudges (sec/km). */
+    const PACE_TRACKPAD_MIN_DELTA = 3;
+    const ENCOURAGE_MS = 45000;
+    const TARGET_DISTANCE_KM = 5.0;
+    const qs = new URLSearchParams(window.location.search);
+    const BACKEND_URL = (() => {
+      const u = qs.get("api");
+      if (u && /^https?:\/\//i.test(u)) return u.replace(/\/$/, "");
+      try {
+        const s = localStorage.getItem("paceai_api");
+        if (s && /^https?:\/\//i.test(s)) return s.replace(/\/$/, "");
+      } catch (_) {}
+      if (window.location.protocol === "http:" || window.location.protocol === "https:") {
+        return window.location.origin.replace(/\/$/, "");
+      }
+      return "http://localhost:8000";
+    })();
+
+    const paceDisplay = document.getElementById("paceDisplay");
+    const paceSlider = document.getElementById("paceSlider");
+    const distanceDisplay = document.getElementById("distanceDisplay");
+    const elapsedDisplay = document.getElementById("elapsedDisplay");
+    const heartDisplay = document.getElementById("heartDisplay");
+    const statusBadge = document.getElementById("statusBadge");
+    const sparkline = document.getElementById("sparkline");
+    const coachFeed = document.getElementById("coachFeed");
+    const startBtn = document.getElementById("startBtn");
+    const endBtn = document.getElementById("endBtn");
+    const goalPaceInput = document.getElementById("goalPaceInput");
+    const goalDisplay = document.getElementById("goalDisplay");
+    const routeScene = document.getElementById("routeScene");
+    const routeLabel = document.getElementById("routeLabel");
+    const voiceInput = document.getElementById("voiceInput");
+    const voiceSendBtn = document.getElementById("voiceSendBtn");
+    const voiceMicBtn = document.getElementById("voiceMicBtn");
+    const voiceVapiBtn = document.getElementById("voiceVapiBtn");
+    const voiceHelpLabel = document.getElementById("voiceHelpLabel");
+    const vapiPttWrap = document.getElementById("vapiPttWrap");
+    const vapiPttBtn = document.getElementById("vapiPttBtn");
+    const voiceSpeakToggle = document.getElementById("voiceSpeakToggle");
+    const voiceSpeakLabel = document.getElementById("voiceSpeakLabel");
+
+    /** Per-variant segmented paths: streets, grade icons, label anchors — kept in sync with server route_variant. */
+    const ROUTE_SCENE_SPECS = {
+      original: {
+        segments: [
+          {
+            d: "M40 120 C140 40, 230 130, 330 70",
+            street: "Market St",
+            grade: "up",
+            lx: 175,
+            ly: 128,
+            ix: 168,
+            iy: 52
+          },
+          {
+            d: "M330 70 S520 20, 620 92",
+            street: "Bay Shore Dr",
+            grade: "down",
+            lx: 468,
+            ly: 128,
+            ix: 475,
+            iy: 18
+          },
+          {
+            d: "M620 92 S760 140, 860 65",
+            street: "Harbor Loop",
+            grade: "flat",
+            lx: 742,
+            ly: 128
+          }
+        ]
+      },
+      flatter: {
+        segments: [
+          {
+            d: "M40 120 C170 90, 290 105, 430 95",
+            street: "Lowell Ave",
+            grade: "flat",
+            lx: 220,
+            ly: 128
+          },
+          {
+            d: "M430 95 S670 90, 860 88",
+            street: "Ridge Rd",
+            grade: "flat",
+            lx: 640,
+            ly: 128
+          }
+        ]
+      },
+      shorter: {
+        segments: [
+          {
+            d: "M40 118 C220 112, 400 102, 580 96",
+            street: "Cut-through Hwy",
+            grade: "flat",
+            lx: 280,
+            ly: 128
+          },
+          {
+            d: "M580 96 S700 92, 800 90 L860 86",
+            street: "Finish Straight",
+            grade: "down",
+            lx: 712,
+            ly: 128,
+            ix: 730,
+            iy: 72
+          }
+        ]
+      },
+      terrain: {
+        segments: [
+          {
+            d: "M40 148 C95 12, 175 158, 255 18",
+            street: "Goat Hill Rd",
+            grade: "up",
+            lx: 145,
+            ly: 132,
+            ix: 130,
+            iy: 24
+          },
+          {
+            d: "M255 18 S385 152, 478 22",
+            street: "Switchback Ln",
+            grade: "down",
+            lx: 385,
+            ly: 132,
+            ix: 395,
+            iy: 14
+          },
+          {
+            d: "M478 22 S615 145, 698 20",
+            street: "Timber Climb",
+            grade: "up",
+            lx: 585,
+            ly: 132,
+            ix: 575,
+            iy: 22
+          },
+          {
+            d: "M698 20 S805 138, 860 92",
+            street: "Summit Spur",
+            grade: "down",
+            lx: 785,
+            ly: 132,
+            ix: 795,
+            iy: 48
+          }
+        ]
+      },
+      mixed: {
+        segments: [
+          {
+            d: "M40 122 C160 100, 300 85, 460 100",
+            street: "Union Segment",
+            grade: "up",
+            lx: 235,
+            ly: 128,
+            ix: 220,
+            iy: 58
+          },
+          {
+            d: "M460 100 S620 92, 740 84",
+            street: "Canal Path",
+            grade: "down",
+            lx: 580,
+            ly: 128,
+            ix: 590,
+            iy: 58
+          },
+          {
+            d: "M740 84 S810 95, 860 82",
+            street: "Home Stretch",
+            grade: "flat",
+            lx: 805,
+            ly: 128
+          }
+        ]
+      }
+    };
+
+    const ROUTE_LABEL_BY_VARIANT = {
+      original: "Original route",
+      flatter: "Easier route — flatter profile",
+      shorter: "Route adaptation — shorter line",
+      terrain: "Planned route — steep & technical",
+      mixed: "Route adaptation — reshaped segment"
+    };
+
+    const MAX_COACH_FEED_MSGS = 40;
+
+    let running = false;
+    let elapsedSec = 0;
+    let distanceKm = 0;
+    let heartRate = 155;
+    let paceHistory = [];
+    let statusHistory = [];
+    let goalPaceSec = 330;
+    let halfwayMessageSent = false;
+    let routeUpdated = false;
+    let lastEncouragementAt = 0;
+    let lastPaceFeedbackAt = 0;
+    let lastSliderPace = Number(paceSlider.value);
+    let lastVoiceEventAt = 0;
+    let pollSessionTimer = null;
+    let lastSessionPostAt = 0;
+    let paceSliderDebounceTimer = null;
+    let speechRecognition = null;
+    /** Safari / iOS often need a real mic grant in the same tap before SpeechRecognition works. */
+    let listenMicStream = null;
+    let mediaRecorderFallback = null;
+    let vapiWeb = null;
+    let vapiInCall = false;
+    let vapiClientConfig = { ready: false, public_key: null, assistant_id: null, assistantOverrides: null };
+
+    function setVapiPttVisible(on) {
+      if (!vapiPttWrap) return;
+      vapiPttWrap.classList.toggle("visible", Boolean(on));
+    }
+
+    function vapiPttSetActive(active) {
+      if (!vapiPttBtn) return;
+      vapiPttBtn.classList.toggle("active", Boolean(active));
+    }
+
+    function vapiPttUnmute(on) {
+      try {
+        vapiWeb?.setMuted?.(!on);
+      } catch (_) {
+        // ignore
+      }
+      vapiPttSetActive(on);
+    }
+
+    function stopListenMicStream() {
+      if (listenMicStream) {
+        listenMicStream.getTracks().forEach((t) => t.stop());
+        listenMicStream = null;
+      }
+    }
+
+    function speechRecognitionErrorMessage(code) {
+      switch (code) {
+        case "not-allowed":
+          return "Microphone or speech recognition was blocked. Allow the microphone for this site (address bar lock icon) and try Listen again.";
+        case "no-speech":
+          return "No speech was detected. Tap Listen, wait for Listening…, then speak clearly.";
+        case "audio-capture":
+          return "No microphone is available or it is being used by another application.";
+        case "network":
+          return "Speech recognition could not reach the cloud service (often VPN/firewall). The app will try Gemini from a short recording when possible.";
+        case "service-not-allowed":
+          return "Speech recognition is not allowed on this page. Open the app from the server at http://localhost:8000/demo.html instead of file://.";
+        case "aborted":
+          return "";
+        default:
+          return code
+            ? `Speech recognition stopped (${code}). Try again, or type your message and press Send.`
+            : "";
+      }
+    }
+
+    function stopMediaRecorderFallback() {
+      if (mediaRecorderFallback && mediaRecorderFallback.state === "recording") {
+        try {
+          mediaRecorderFallback.stop();
+        } catch (_) {
+          // ignore
+        }
+      }
+      mediaRecorderFallback = null;
+    }
+
+    function blobToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const fr = new FileReader();
+        fr.onloadend = () => {
+          const s = String(fr.result || "");
+          const i = s.indexOf(",");
+          resolve(i >= 0 ? s.slice(i + 1) : s);
+        };
+        fr.onerror = () => reject(new Error("read-failed"));
+        fr.readAsDataURL(blob);
+      });
+    }
+
+    function pickMediaRecorderMimeType() {
+      const candidates = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus"];
+      for (let i = 0; i < candidates.length; i += 1) {
+        const m = candidates[i];
+        if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m;
+      }
+      return "";
+    }
+
+    function normalizeMimeForTranscribeApi(t) {
+      const s = String(t || "").toLowerCase();
+      if (s.startsWith("audio/webm")) return "audio/webm";
+      if (s.startsWith("audio/mp4")) return "audio/mp4";
+      if (s.startsWith("audio/ogg")) return "audio/ogg";
+      return "audio/webm";
+    }
+
+    async function transcribeViaMediaRecorder() {
+      if (!window.MediaRecorder) {
+        addCoachMessage(
+          "This browser cannot record audio for transcription. Type your message and press Send.",
+          "warn"
+        );
+        return;
+      }
+      const mimeChoice = pickMediaRecorderMimeType();
+      try {
+        if (navigator.mediaDevices?.getUserMedia) {
+          listenMicStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        } else {
+          addCoachMessage("Microphone API is not available in this context.", "warn");
+          return;
+        }
+      } catch (_) {
+        addCoachMessage(
+          "Microphone access is required for recording. Allow the mic for this site and try Listen again.",
+          "warn"
+        );
+        return;
+      }
+
+      const chunks = [];
+      const mr = new MediaRecorder(listenMicStream, mimeChoice ? { mimeType: mimeChoice } : undefined);
+      mediaRecorderFallback = mr;
+
+      voiceMicBtn.classList.add("listening");
+      voiceMicBtn.textContent = "Recording…";
+      voiceMicBtn.disabled = true;
+
+      const stopped = new Promise((resolve, reject) => {
+        mr.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) chunks.push(e.data);
+        };
+        mr.onerror = () => reject(new Error("MediaRecorder error"));
+        mr.onstop = () => resolve();
+      });
+
+      try {
+        mr.start(250);
+      } catch (err) {
+        stopMediaRecorderFallback();
+        stopListenMicStream();
+        voiceMicBtn.classList.remove("listening");
+        voiceMicBtn.textContent = "Listen";
+        voiceMicBtn.disabled = false;
+        addCoachMessage("Could not start audio recording. Try another browser or type your message.", "warn");
+        return;
+      }
+
+      const REC_MS = 8000;
+      await new Promise((r) => setTimeout(r, REC_MS));
+      if (mr.state === "recording") {
+        try {
+          mr.stop();
+        } catch (_) {
+          // ignore
+        }
+      }
+      try {
+        await stopped;
+      } catch (_) {
+        stopListenMicStream();
+        mediaRecorderFallback = null;
+        voiceMicBtn.classList.remove("listening");
+        voiceMicBtn.textContent = "Listen";
+        voiceMicBtn.disabled = false;
+        addCoachMessage("Recording failed. Type your message and press Send.", "warn");
+        return;
+      }
+      mediaRecorderFallback = null;
+      stopListenMicStream();
+
+      const blobType = mr.mimeType || mimeChoice || "audio/webm";
+      const blob = new Blob(chunks, { type: normalizeMimeForTranscribeApi(blobType) });
+      if (!chunks.length || blob.size < 200) {
+        voiceMicBtn.textContent = "Listen";
+        voiceMicBtn.disabled = false;
+        voiceMicBtn.classList.remove("listening");
+        addCoachMessage("No audio was captured. Move closer to the mic and try again.", "warn");
+        return;
+      }
+
+      voiceMicBtn.textContent = "Sending…";
+      let audio_base64;
+      try {
+        audio_base64 = await blobToBase64(blob);
+      } catch (_) {
+        voiceMicBtn.textContent = "Listen";
+        voiceMicBtn.disabled = false;
+        voiceMicBtn.classList.remove("listening");
+        addCoachMessage("Could not read the recording. Try again or type your message.", "warn");
+        return;
+      }
+
+      const mime_type = normalizeMimeForTranscribeApi(blobType);
+      const transcribePayload = {
+        audio_base64,
+        mime_type,
+        athlete_id: "demo_runner"
+      };
+      const transcribePaths = ["/voice/transcribe", "/api/voice/transcribe"];
+      let tr;
+      try {
+        for (let ti = 0; ti < transcribePaths.length; ti += 1) {
+          tr = await fetch(`${BACKEND_URL}${transcribePaths[ti]}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(transcribePayload)
+          });
+          if (tr.status !== 404) break;
+        }
+      } catch (_) {
+        voiceMicBtn.classList.remove("listening");
+        voiceMicBtn.textContent = "Listen";
+        voiceMicBtn.disabled = false;
+        addCoachMessage("Could not reach the server for transcription. Is npm start running?", "warn");
+        return;
+      }
+
+      voiceMicBtn.classList.remove("listening");
+      voiceMicBtn.textContent = "Listen";
+      voiceMicBtn.disabled = false;
+
+      if (!tr.ok) {
+        let errMsg = `HTTP ${tr.status}`;
+        let detail = "";
+        let retryAfterMs = 0;
+        try {
+          const err = await tr.json();
+          if (err.error) errMsg = err.error;
+          if (err.detail) detail = String(err.detail);
+          if (typeof err.retry_after_ms === "number") retryAfterMs = err.retry_after_ms;
+        } catch (_) {
+          // ignore
+        }
+        if (tr.status === 404) {
+          addCoachMessage(
+            "Transcription returned 404 — the backend answering this URL does not expose POST /voice/transcribe. Restart the PaceAI server from this project (`npm start`), or fix ?api= / paceai_api so it points at this app’s Node server (not a static host).",
+            "warn"
+          );
+        } else if (tr.status === 503) {
+          addCoachMessage("Server has no GEMINI_API_KEY for audio transcription. Type your message and use Send.", "warn");
+        } else if (tr.status === 429) {
+          const sec =
+            retryAfterMs > 0 ? Math.max(1, Math.ceil(retryAfterMs / 1000)) : errMsg === "gemini-429" ? 60 : 2;
+          if (errMsg === "gemini-429") {
+            addCoachMessage(
+              "Google Gemini returned a rate limit on transcription. Wait a bit and try again, or type and Send.",
+              "warn"
+            );
+          } else {
+            addCoachMessage(
+              `Too many transcription requests in a row. Wait about ${sec}s and try Listen again, or type and Send.`,
+              "warn"
+            );
+          }
+        } else {
+          const extra = detail ? ` — ${detail}` : "";
+          addCoachMessage(`Transcription failed (${errMsg}${extra}). You can still type and press Send.`, "warn");
+        }
+        return;
+      }
+
+      let data;
+      try {
+        data = await tr.json();
+      } catch (_) {
+        addCoachMessage("Bad response from transcription. Type your message and press Send.", "warn");
+        return;
+      }
+      const transcript = String(data.transcript || "").trim();
+      if (!transcript) {
+        addCoachMessage("No clear speech in the clip. Speak a bit louder or closer to the mic.", "warn");
+        return;
+      }
+      voiceInput.value = transcript;
+      await submitVoiceText(transcript, { source: "browser_gemini_audio", speak: true, clearInput: false });
+    }
+
+    let timer1s = null;
+    let timerDistance = null;
+    let timerCoach = null;
+
+    function parsePaceToSec(value) {
+      const match = String(value).trim().match(/^(\d{1,2}):([0-5]\d)$/);
+      if (!match) return null;
+      return Number(match[1]) * 60 + Number(match[2]);
+    }
+
+    function formatPace(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${m}:${String(s).padStart(2, "0")} /km`;
+    }
+
+    function formatClock(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function nowStamp() {
+      const d = new Date();
+      return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}:${String(d.getSeconds()).padStart(2, "0")}`;
+    }
+
+    function currentPace() {
+      return Number(paceSlider.value);
+    }
+
+    function currentStatus(pace = currentPace()) {
+      if (pace < goalPaceSec - 20) return "hard";
+      if (pace > goalPaceSec + 20) return "struggle";
+      return "track";
+    }
+
+    function applyStatusBadge() {
+      const status = currentStatus();
+      statusBadge.classList.remove("track", "hard", "struggle");
+      if (status === "track") {
+        statusBadge.classList.add("track");
+        statusBadge.textContent = "ON TRACK";
+      } else if (status === "hard") {
+        statusBadge.classList.add("hard");
+        statusBadge.textContent = "PUSHING TOO HARD";
+      } else {
+        statusBadge.classList.add("struggle");
+        statusBadge.textContent = "STRUGGLING";
+      }
+      statusHistory.push(status);
+      if (statusHistory.length > 12) statusHistory = statusHistory.slice(-12);
+    }
+
+    function renderSparkline() {
+      sparkline.innerHTML = "";
+      paceHistory.forEach((p) => {
+        const dot = document.createElement("div");
+        dot.className = "spark-dot";
+        const norm = (p - MIN_PACE) / (MAX_PACE - MIN_PACE);
+        dot.style.transform = `translateY(-${Math.min(52, Math.max(0, norm * 52)).toFixed(1)}px)`;
+        const st = currentStatus(p);
+        if (st === "track") dot.style.background = "var(--green)";
+        if (st === "hard") dot.style.background = "var(--yellow)";
+        if (st === "struggle") dot.style.background = "var(--red)";
+        sparkline.appendChild(dot);
+      });
+    }
+
+    function pushPaceReading() {
+      paceHistory.push(currentPace());
+      if (paceHistory.length > 10) paceHistory = paceHistory.slice(-10);
+      renderSparkline();
+    }
+
+    function addCoachMessage(text, tone = "good", options = {}) {
+      const speak = Boolean(options.speak);
+      const msg = document.createElement("div");
+      msg.className = "msg";
+      if (tone === "warn") msg.classList.add("warn");
+      if (tone === "alert") msg.classList.add("alert");
+
+      const time = document.createElement("div");
+      time.className = "msg-time";
+      time.textContent = nowStamp();
+
+      const body = document.createElement("p");
+      body.className = "msg-body";
+      body.textContent = text;
+
+      msg.appendChild(time);
+      msg.appendChild(body);
+      coachFeed.appendChild(msg);
+      while (coachFeed.children.length > MAX_COACH_FEED_MSGS) {
+        coachFeed.removeChild(coachFeed.firstChild);
+      }
+      coachFeed.scrollTop = coachFeed.scrollHeight;
+      if (speak) speakCoach(text);
+    }
+
+    const SVG_NS = "http://www.w3.org/2000/svg";
+
+    function svgEl(name, attrs = {}) {
+      const n = document.createElementNS(SVG_NS, name);
+      for (const [k, v] of Object.entries(attrs)) {
+        if (v == null || v === "") continue;
+        n.setAttribute(k, String(v));
+      }
+      return n;
+    }
+
+    /** Uphill: slope + stick figure + warm chevron (readable at small size). */
+    function appendUphillBadge(parent, x, y) {
+      const grp = svgEl("g", {
+        class: "route-grade-icon",
+        transform: `translate(${x},${y})`
+      });
+      grp.appendChild(
+        svgEl("path", {
+          d: "M-20 14 Q0 -12 20 4",
+          fill: "none",
+          stroke: "#475569",
+          "stroke-width": "1.15",
+          "stroke-linecap": "round"
+        })
+      );
+      grp.appendChild(
+        svgEl("path", {
+          d: "M4 -26 L14 -8 H8 L14 4 L-10 -8 H-4 Z",
+          fill: "#f59e0b",
+          opacity: "0.95"
+        })
+      );
+      grp.appendChild(
+        svgEl("path", {
+          d: "M0 -12 v15 M0 -4 l-8 6 M0 -4 l9 5 M0 6 l-6 12 M0 6 l7 11",
+          fill: "none",
+          stroke: "#f1f5f9",
+          "stroke-width": "1.45",
+          "stroke-linecap": "round",
+          "stroke-linejoin": "round"
+        })
+      );
+      grp.appendChild(
+        svgEl("circle", {
+          cx: "0",
+          cy: "-14",
+          r: "3.6",
+          fill: "#fde68a",
+          stroke: "#b45309",
+          "stroke-width": "0.85"
+        })
+      );
+      parent.appendChild(grp);
+    }
+
+    function appendDownhillBadge(parent, x, y) {
+      const grp = svgEl("g", {
+        class: "route-grade-icon",
+        transform: `translate(${x},${y})`
+      });
+      grp.appendChild(
+        svgEl("path", {
+          d: "M0 -10 L12 12 H6 L12 22 L-12 12 H-6 Z",
+          fill: "#38bdf8",
+          opacity: "0.9"
+        })
+      );
+      parent.appendChild(grp);
+    }
+
+    function renderRouteScene(variant) {
+      if (!routeScene) return;
+      const spec = ROUTE_SCENE_SPECS[variant];
+      if (!spec) return;
+      while (routeScene.firstChild) routeScene.removeChild(routeScene.firstChild);
+      const strokeClass = `route-stroke-${variant}`;
+      for (const seg of spec.segments) {
+        routeScene.appendChild(
+          svgEl("path", {
+            d: seg.d,
+            class: `route-segment ${strokeClass}`,
+            "vector-effect": "non-scaling-stroke"
+          })
+        );
+        const t = svgEl("text", {
+          x: seg.lx,
+          y: seg.ly,
+          class: "route-street-label",
+          "text-anchor": "middle",
+          "dominant-baseline": "middle"
+        });
+        t.textContent = seg.street;
+        routeScene.appendChild(t);
+        const ix = seg.ix != null ? seg.ix : seg.lx;
+        const iy = seg.iy != null ? seg.iy : Math.max(18, seg.ly - 34);
+        if (seg.grade === "up") appendUphillBadge(routeScene, ix, iy);
+        else if (seg.grade === "down") appendDownhillBadge(routeScene, ix, iy);
+      }
+    }
+
+    function updateRouteVisual(variant, options = {}) {
+      const v = ROUTE_SCENE_SPECS[variant] ? variant : "mixed";
+      renderRouteScene(v);
+      routeLabel.textContent =
+        options.label != null
+          ? options.label
+          : ROUTE_LABEL_BY_VARIANT[v] || ROUTE_LABEL_BY_VARIANT.mixed;
+      if (options.skipProgressTracking) {
+        routeUpdated = false;
+      } else {
+        routeUpdated = v !== "original";
+      }
+    }
+
+    function updateRouteToAdapted() {
+      updateRouteVisual("flatter");
+    }
+
+    function resetRouteVisual() {
+      updateRouteVisual("original");
+    }
+
+    function applyRemoteVoiceEvent(ev, opts = {}) {
+      if (!ev || !ev.coach_message) return;
+      if (typeof ev.at === "number" && ev.at <= lastVoiceEventAt) return;
+      const toneMap = { green: "good", yellow: "warn", red: "alert" };
+      const ex = opts.speak;
+      const rerouteLine = String(ev.coach_message || "").includes("Rerouting now");
+      const speak =
+        ex === false
+          ? false
+          : ex === true
+            ? true
+            : (ev.source !== "vapi" || rerouteLine) && shouldSpeakCoach();
+      addCoachMessage(ev.coach_message, toneMap[ev.tone] || "good", { speak });
+      if (ev.route_mode === "adapted") {
+        const allowed = ["shorter", "flatter", "terrain", "mixed"];
+        const v = allowed.includes(ev.route_variant) ? ev.route_variant : "mixed";
+        updateRouteVisual(v);
+      }
+      if (typeof ev.at === "number") {
+        lastVoiceEventAt = ev.at;
+      }
+    }
+
+    async function pollSessionVoice() {
+      if (!running) return;
+      try {
+        const res = await fetch(`${BACKEND_URL}/session/state?athlete_id=demo_runner`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const ev = data?.session?.last_voice_event;
+        if (ev && typeof ev.at === "number" && ev.at > lastVoiceEventAt) {
+          applyRemoteVoiceEvent(ev);
+        }
+      } catch (_) {
+        // offline demo
+      }
+    }
+
+    function shouldSpeakCoach() {
+      try {
+        return Boolean(voiceSpeakToggle?.checked);
+      } catch (_) {
+        return true;
+      }
+    }
+
+    function speakCoachPlain(text) {
+      return String(text || "")
+        .replace(/\*\*(.+?)\*\*/g, "$1")
+        .replace(/\*(.+?)\*/g, "$1")
+        .replace(/`([^`]+)`/g, "$1");
+    }
+
+    function speakCoachBrowser(plain) {
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(plain);
+        u.rate = 1.02;
+        u.pitch = 1;
+        u.lang = "en-US";
+        window.speechSynthesis.speak(u);
+      } catch (_) {
+        // ignore
+      }
+    }
+
+    /** Prefer Vapi `say()` when a call is live; otherwise browser speech (including before connect finishes). */
+    function speakCoach(text) {
+      if (!text || !shouldSpeakCoach()) return;
+      const plain = speakCoachPlain(text);
+      if (!plain.trim()) return;
+      if (vapiInCall && typeof vapiWeb?.say === "function") {
+        try {
+          window.speechSynthesis.cancel();
+          vapiWeb.say(plain, false, false);
+        } catch (_) {
+          speakCoachBrowser(plain);
+        }
+        return;
+      }
+      speakCoachBrowser(plain);
+    }
+
+    /** Final Vapi user transcript → same /voice/utterance pipeline as the webhook (instant map + coach line in the browser). */
+    async function postVoiceUtteranceFromVapi(transcript) {
+      const trimmed = String(transcript || "").trim();
+      if (!trimmed || !running) return;
+      try {
+        const res = await fetch(`${BACKEND_URL}/voice/utterance`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            transcript: trimmed,
+            athlete_id: "demo_runner",
+            source: "vapi"
+          })
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        const speakReply = shouldSpeakCoach();
+        const allowVapiSpeak =
+          !vapiClientConfig.ready ||
+          data.route_mode === "adapted" ||
+          String(data.coach_message || "").includes("Rerouting now");
+        applyRemoteVoiceEvent(data, { speak: speakReply && allowVapiSpeak });
+      } catch (_) {
+        // offline
+      }
+    }
+
+    async function submitVoiceText(text, opts = {}) {
+      const trimmed = String(text || "").trim();
+      if (!trimmed) return;
+      const source = opts.source || "browser_simulator";
+      const speakReply = opts.speak !== false && shouldSpeakCoach();
+
+      voiceSendBtn.disabled = true;
+      if (source !== "browser_mic" && source !== "browser_gemini_audio") {
+        voiceMicBtn.disabled = true;
+      }
+      try {
+        const res = await fetch(`${BACKEND_URL}/voice/utterance`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            transcript: trimmed,
+            athlete_id: "demo_runner",
+            source
+          })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const allowVapiSpeak =
+            !vapiClientConfig.ready ||
+            data.route_mode === "adapted" ||
+            String(data.coach_message || "").includes("Rerouting now");
+          applyRemoteVoiceEvent(data, { speak: speakReply && allowVapiSpeak });
+          if (opts.clearInput !== false) {
+            voiceInput.value = "";
+          }
+        } else {
+          addCoachMessage("Voice service unreachable. Is the server running on port 8000?", "warn");
+        }
+      } catch (_) {
+        addCoachMessage("Voice service unreachable. Is the server running on port 8000?", "warn");
+      } finally {
+        voiceSendBtn.disabled = false;
+        voiceMicBtn.disabled = false;
+        voiceMicBtn.classList.remove("listening");
+        if (voiceMicBtn.textContent === "Listening…" || voiceMicBtn.textContent === "Sending…") {
+          voiceMicBtn.textContent = "Listen";
+        }
+      }
+    }
+
+    async function sendVoiceUtterance() {
+      await submitVoiceText(voiceInput.value, { source: "browser_simulator", speak: true, clearInput: true });
+    }
+
+    async function loadVapiClientConfig() {
+      try {
+        const res = await fetch(`${BACKEND_URL}/config/vapi-client`);
+        if (!res.ok) return;
+        const d = await res.json();
+        vapiClientConfig = d;
+        if (d.ready) {
+          voiceVapiBtn.hidden = false;
+          voiceVapiBtn.title =
+            "Start/stop Vapi (also starts automatically when you Start Run). Mic is push-to-talk while connected.";
+          if (voiceMicBtn) {
+            voiceMicBtn.hidden = true;
+            voiceMicBtn.disabled = true;
+          }
+          if (voiceHelpLabel) {
+            voiceHelpLabel.innerHTML =
+              "<strong>Start Run</strong> → steep planned route on the map; say <strong>tired</strong> to switch to a flatter line. <strong>Hold to talk</strong> — Vapi only clarifies <strong>shorter vs flatter</strong> if you are vague. <strong>End Run</strong> hangs up Vapi. <code>http://localhost:8000/demo.html</code>";
+          }
+          if (voiceSpeakLabel) {
+            voiceSpeakLabel.textContent = "Spoken cues: start cheer, pace (trackpad), reroute — Vapi voice when connected.";
+          }
+        } else {
+          if (voiceMicBtn) {
+            voiceMicBtn.hidden = false;
+            voiceMicBtn.disabled = false;
+          }
+          if (voiceHelpLabel) {
+            voiceHelpLabel.innerHTML =
+              "<strong>Listen</strong> = your mic (Chrome, Edge, Safari). If Google speech is blocked, we record a short clip and transcribe with Gemini. <strong>Send</strong> = type a line. Use <code>http://localhost:8000/demo.html</code> (not <code>file://</code>).";
+          }
+          if (voiceSpeakLabel) {
+            voiceSpeakLabel.textContent = "Read coach replies aloud (browser voice)";
+          }
+        }
+      } catch (_) {
+        // ignore
+      }
+    }
+
+    function resetVapiVoiceUi() {
+      vapiInCall = false;
+      voiceVapiBtn.textContent = "Vapi";
+      voiceVapiBtn.classList.remove("listening");
+      voiceVapiBtn.disabled = false;
+      setVapiPttVisible(false);
+      vapiPttUnmute(false);
+      vapiPttSetActive(false);
+    }
+
+    function attachVapiCallListeners(instance) {
+      instance.on("call-start", () => {
+        vapiInCall = true;
+        voiceVapiBtn.textContent = "End Vapi";
+        voiceVapiBtn.classList.add("listening");
+        voiceVapiBtn.disabled = false;
+        try {
+          instance.setMuted?.(true);
+        } catch (_) {
+          // ignore
+        }
+        setVapiPttVisible(true);
+        addCoachMessage("Vapi on — hold to talk to reroute.", "good");
+      });
+      instance.on("call-end", () => {
+        vapiWeb = null;
+        resetVapiVoiceUi();
+        addCoachMessage("Vapi ended.", "good");
+      });
+      instance.on("message", (message) => {
+        if (!message || message.type !== "transcript" || !message.transcript) return;
+        if (message.transcriptType === "partial") return;
+        if (message.role === "user") {
+          addCoachMessage(`You: ${message.transcript}`, "good");
+          void postVoiceUtteranceFromVapi(message.transcript);
+        }
+      });
+    }
+
+    async function startVapiWebCallInternal() {
+      if (!vapiClientConfig.ready) throw new Error("Vapi is not configured");
+      if (vapiInCall && vapiWeb) return;
+      const mod = await import("https://esm.sh/@vapi-ai/web");
+      const Vapi = mod.default || mod.Vapi;
+      if (!Vapi) throw new Error("Vapi export not found");
+      const instance = new Vapi(vapiClientConfig.public_key);
+      vapiWeb = instance;
+      const callStarted = new Promise((resolve, reject) => {
+        const t = setTimeout(() => reject(new Error("Vapi call-start timed out")), 32000);
+        const onStart = () => {
+          clearTimeout(t);
+          instance.removeListener("call-start", onStart);
+          resolve();
+        };
+        instance.on("call-start", onStart);
+      });
+      attachVapiCallListeners(instance);
+      const overrides = vapiClientConfig.assistantOverrides || {};
+      try {
+        await instance.start(vapiClientConfig.assistant_id, overrides);
+      } catch (e1) {
+        if (overrides && typeof overrides === "object" && Object.keys(overrides).length) {
+          try {
+            await instance.start(vapiClientConfig.assistant_id);
+            const why = e1 && e1.message ? String(e1.message) : String(e1);
+            addCoachMessage(
+              `Vapi started without server-side prompt overrides (dashboard prompt still applies). First start error: ${why}`,
+              "warn"
+            );
+          } catch (e2) {
+            vapiWeb = null;
+            throw e2;
+          }
+        } else {
+          vapiWeb = null;
+          throw e1;
+        }
+      }
+      await callStarted;
+    }
+
+    /** @returns {Promise<boolean>} true if a new Vapi session was started (false if already connected or not configured). */
+    async function ensureVapiForRunCoaching() {
+      if (!vapiClientConfig.ready) return false;
+      if (vapiInCall && vapiWeb) return false;
+      await startVapiWebCallInternal();
+      return true;
+    }
+
+    async function toggleVapiVoice() {
+      if (!vapiClientConfig.ready) return;
+      if (vapiInCall) {
+        try {
+          vapiWeb?.stop?.();
+        } catch (_) {
+          // ignore
+        }
+        vapiWeb = null;
+        resetVapiVoiceUi();
+        addCoachMessage("Vapi ended.", "good");
+        return;
+      }
+      voiceVapiBtn.disabled = true;
+      try {
+        await startVapiWebCallInternal();
+      } catch (err) {
+        const detail = err && err.message ? String(err.message) : String(err);
+        addCoachMessage(
+          `Could not start Vapi web voice (${detail}). Confirm VAPI_PUBLIC_KEY + VAPI_ASSISTANT_ID in .env and that this page is HTTPS or localhost.`,
+          "warn"
+        );
+        resetVapiVoiceUi();
+      } finally {
+        voiceVapiBtn.disabled = false;
+      }
+    }
+
+    function getSpeechRecognitionCtor() {
+      return window.SpeechRecognition || window.webkitSpeechRecognition || null;
+    }
+
+    async function startVoiceListen() {
+      if (!voiceMicBtn || voiceMicBtn.hidden) return;
+      const Ctor = getSpeechRecognitionCtor();
+      if (!Ctor) {
+        addCoachMessage(
+          "This browser does not support built-in speech listening. Try Chrome, Edge, or Safari, or type and press Send.",
+          "warn"
+        );
+        return;
+      }
+      if (!window.isSecureContext) {
+        addCoachMessage(
+          "Listen needs a secure page context. Use http://localhost:8000/demo.html (served by npm start), not a file:// URL.",
+          "warn"
+        );
+        return;
+      }
+      if (speechRecognition) {
+        try {
+          speechRecognition.abort();
+        } catch (_) {
+          // ignore
+        }
+      }
+      stopMediaRecorderFallback();
+      stopListenMicStream();
+
+      if (navigator.mediaDevices?.getUserMedia) {
+        try {
+          listenMicStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        } catch (_) {
+          addCoachMessage(
+            "Microphone access was denied or unavailable. Allow the microphone for this site in system/browser settings, then try Listen again.",
+            "warn"
+          );
+          return;
+        }
+      }
+
+      speechRecognition = new Ctor();
+      speechRecognition.lang = "en-US";
+      speechRecognition.interimResults = false;
+      speechRecognition.continuous = false;
+      speechRecognition.maxAlternatives = 1;
+
+      voiceMicBtn.classList.add("listening");
+      voiceMicBtn.textContent = "Listening…";
+      voiceMicBtn.disabled = true;
+
+      speechRecognition.onerror = (ev) => {
+        const code = ev && ev.error ? String(ev.error) : "unknown";
+        stopListenMicStream();
+        voiceMicBtn.classList.remove("listening");
+        voiceMicBtn.textContent = "Listen";
+        voiceMicBtn.disabled = false;
+        if (code === "aborted") return;
+        if (code === "network") {
+          addCoachMessage(
+            "The browser’s speech service could not reach Google (VPN, firewall, corporate Wi‑Fi, or ad blocker). Recording about 8 seconds — speak now; we will transcribe with Gemini instead.",
+            "good"
+          );
+          void transcribeViaMediaRecorder().catch((err) => {
+            const detail = err && err.message ? String(err.message) : String(err);
+            addCoachMessage(`Gemini recording path failed (${detail}). Type your message and press Send.`, "warn");
+          });
+          return;
+        }
+        const msg = speechRecognitionErrorMessage(code);
+        if (msg) addCoachMessage(msg, "warn");
+      };
+
+      speechRecognition.onend = () => {
+        stopListenMicStream();
+        voiceMicBtn.classList.remove("listening");
+        if (voiceMicBtn.textContent === "Listening…") {
+          voiceMicBtn.textContent = "Listen";
+          voiceMicBtn.disabled = false;
+        }
+      };
+
+      speechRecognition.onresult = async (event) => {
+        const transcript = String(event.results[0][0].transcript || "").trim();
+        voiceMicBtn.textContent = "Sending…";
+        if (transcript) {
+          voiceInput.value = transcript;
+          await submitVoiceText(transcript, { source: "browser_mic", speak: true, clearInput: false });
+        } else {
+          voiceMicBtn.textContent = "Listen";
+          voiceMicBtn.disabled = false;
+        }
+      };
+
+      try {
+        speechRecognition.start();
+      } catch (err) {
+        stopListenMicStream();
+        voiceMicBtn.classList.remove("listening");
+        voiceMicBtn.textContent = "Listen";
+        voiceMicBtn.disabled = false;
+        const detail = err && err.message ? String(err.message) : "unknown error";
+        addCoachMessage(`Could not start speech recognition (${detail}). Check browser permissions and try again.`, "warn");
+      }
+    }
+
+    async function fetchCoachAdvice() {
+      try {
+        const res = await fetch(`${BACKEND_URL}/coach/advice`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            athleteId: "demo_runner",
+            pace: currentPace(),
+            goalPace: goalPaceSec,
+            distance: Number(distanceKm.toFixed(2)),
+            elapsedTime: formatClock(elapsedSec),
+            heartRate: heartRate,
+            paceHistory: paceHistory
+          })
+        });
+        if (!res.ok) return null;
+        const data = await res.json();
+        if (!data?.message || !data?.tone) return null;
+        return data;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async function postSessionUpdate() {
+      const now = Date.now();
+      if (lastSessionPostAt > 0 && now - lastSessionPostAt < SESSION_POST_MIN_MS) return;
+      lastSessionPostAt = now;
+      try {
+        await fetch(`${BACKEND_URL}/session/update`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            athlete_id: "demo_runner",
+            current_pace: currentPace(),
+            distance: Number(distanceKm.toFixed(2)),
+            elapsed_time: formatClock(elapsedSec),
+            heart_rate: heartRate,
+            goal_pace: goalPaceSec,
+            pace_history: paceHistory
+          })
+        });
+      } catch (_) {
+        // Keep demo resilient if backend is unavailable.
+      }
+    }
+
+    async function runCoachLogic() {
+      if (!running) return;
+      if (vapiClientConfig.ready) return;
+
+      const liveAdvice = await fetchCoachAdvice();
+      if (liveAdvice) {
+        const toneMap = {
+          green: "good",
+          yellow: "warn",
+          red: "alert"
+        };
+        addCoachMessage(liveAdvice.message, toneMap[liveAdvice.tone] || "good", { speak: true });
+        return;
+      }
+
+      const pace = currentPace();
+      const last3Paces = paceHistory.slice(-3);
+      const allSlow3 = last3Paces.length === 3 && last3Paces.every((p) => p > goalPaceSec + 20);
+
+      if (allSlow3) {
+        addCoachMessage("You're fading. Shorten your stride, focus on cadence.", "alert", { speak: true });
+      } else if (pace < goalPaceSec - 20) {
+        addCoachMessage("Ease back slightly — you're burning too hard for this distance.", "warn", { speak: true });
+      }
+
+      const progress = distanceKm / TARGET_DISTANCE_KM;
+      if (!halfwayMessageSent && progress >= 0.5 && currentStatus() === "track") {
+        addCoachMessage("Halfway there. Pace is perfect. Stay controlled.", "good", { speak: true });
+        halfwayMessageSent = true;
+      }
+
+      if (!routeUpdated && progress >= 0.75 && currentStatus() === "struggle") {
+        addCoachMessage("Route updated — I've swapped the hill for a flat finish. You've got this.", "alert", {
+          speak: true
+        });
+        updateRouteToAdapted();
+      }
+
+      const now = Date.now();
+      if (currentStatus() === "track" && now - lastEncouragementAt >= ENCOURAGE_MS) {
+        const encouragements = [
+          "Smooth effort. Keep this rhythm.",
+          "Cadence is dialed in. Stay relaxed.",
+          "Great control. Breathe and flow."
+        ];
+        const pick = encouragements[Math.floor(Math.random() * encouragements.length)];
+        addCoachMessage(pick, "good", { speak: true });
+        lastEncouragementAt = now;
+      }
+    }
+
+    /**
+     * Pace slider = simulated current pace (sec/km). Compare to goal_pace_sec:
+     * lower sec/km → faster. Coach lines go to chat + browser TTS when enabled.
+     */
+    function trackpadPaceCoach(previousPace, nextPace) {
+      if (!running) return;
+      const now = Date.now();
+      if (now - lastPaceFeedbackAt < PACE_TRACKPAD_COOLDOWN_MS) return;
+
+      const delta = nextPace - previousPace;
+      if (Math.abs(delta) < PACE_TRACKPAD_MIN_DELTA) return;
+
+      const status = currentStatus(nextPace);
+      if (status !== "hard" && status !== "struggle") return;
+
+      const msg =
+        status === "hard"
+          ? "Running too fast — slow your pace a bit."
+          : "Running slow — take a short break — drink water — start at your regular pace.";
+      const tone = status === "hard" ? "warn" : "alert";
+      addCoachMessage(msg, tone, { speak: true });
+      lastPaceFeedbackAt = now;
+    }
+
+    function updateMainStats() {
+      paceDisplay.textContent = formatPace(currentPace());
+      goalDisplay.textContent = formatPace(goalPaceSec);
+      elapsedDisplay.textContent = formatClock(elapsedSec);
+      distanceDisplay.textContent = `${distanceKm.toFixed(2)} km`;
+      heartDisplay.textContent = `${heartRate} bpm`;
+      applyStatusBadge();
+    }
+
+    function tick1s() {
+      if (!running) return;
+      elapsedSec += 1;
+      const hrNoise = Math.floor(Math.random() * 11) - 5;
+      heartRate = Math.max(128, Math.min(188, 155 + hrNoise));
+      updateMainStats();
+    }
+
+    function tickDistance() {
+      if (!running) return;
+      distanceKm += DISTANCE_STEP_KM;
+      pushPaceReading();
+      updateMainStats();
+      postSessionUpdate();
+    }
+
+    const RUN_START_CHAT = "Run started — you got this.";
+    const RUN_START_VOICE = "Run started — you got this.";
+    const RUN_END_VOICE = "Good effort today.";
+
+    function startRun() {
+      if (running) return;
+      running = true;
+      /** Ignore stale `last_voice_event` from a previous run (poll compares ev.at to this). */
+      lastVoiceEventAt = Date.now();
+      lastSessionPostAt = 0;
+      lastPaceFeedbackAt = 0;
+      lastSliderPace = Number(paceSlider.value);
+      updateRouteVisual("terrain", {
+        skipProgressTracking: true,
+        label: "Today's route — steep & technical"
+      });
+      /** Do not await — /session/start can be slow (Senso/agent); run starts immediately. */
+      void fetch(`${BACKEND_URL}/session/start`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ athlete_id: "demo_runner" })
+      }).catch(() => {});
+      startBtn.disabled = true;
+      endBtn.disabled = false;
+      addCoachMessage(RUN_START_CHAT, "good", { speak: false });
+      if (vapiClientConfig.ready) {
+        void (async () => {
+          try {
+            const opened = await ensureVapiForRunCoaching();
+            if (opened) {
+              setTimeout(() => speakCoach(RUN_START_VOICE), 1400);
+            } else {
+              speakCoach(RUN_START_VOICE);
+            }
+          } catch (_) {
+            speakCoach(RUN_START_VOICE);
+          }
+        })();
+      } else {
+        addCoachMessage(RUN_START_CHAT, "good", { speak: true });
+      }
+
+      timer1s = setInterval(tick1s, 1000);
+      timerDistance = setInterval(tickDistance, DISTANCE_TICK_MS);
+      timerCoach = setInterval(runCoachLogic, COACH_TICK_MS);
+      pollSessionTimer = setInterval(pollSessionVoice, vapiClientConfig.ready ? 900 : 4000);
+    }
+
+    async function endRun() {
+      if (!running) return;
+      running = false;
+      try {
+        window.speechSynthesis.cancel();
+      } catch (_) {
+        // ignore
+      }
+      const hadVapi = Boolean(vapiInCall || vapiWeb);
+      if (hadVapi && vapiWeb && typeof vapiWeb.say === "function") {
+        try {
+          if (shouldSpeakCoach()) {
+            vapiWeb.say(RUN_END_VOICE, false, false);
+          }
+          await new Promise((r) => setTimeout(r, 2600));
+        } catch (_) {
+          // ignore
+        }
+      } else if (shouldSpeakCoach()) {
+        speakCoachBrowser(RUN_END_VOICE);
+      }
+      if (hadVapi) {
+        try {
+          vapiWeb?.stop?.();
+        } catch (_) {
+          // ignore
+        }
+        vapiWeb = null;
+        resetVapiVoiceUi();
+      }
+      startBtn.disabled = false;
+      endBtn.disabled = true;
+      clearInterval(timer1s);
+      clearInterval(timerDistance);
+      clearInterval(timerCoach);
+      clearInterval(pollSessionTimer);
+      timer1s = null;
+      timerDistance = null;
+      timerCoach = null;
+      pollSessionTimer = null;
+      addCoachMessage(RUN_END_VOICE, "good", { speak: false });
+    }
+
+    function applyGoalInput() {
+      const parsed = parsePaceToSec(goalPaceInput.value);
+      if (parsed === null || parsed < MIN_PACE || parsed > MAX_PACE) {
+        goalPaceInput.value = `${Math.floor(goalPaceSec / 60)}:${String(goalPaceSec % 60).padStart(2, "0")}`;
+        return;
+      }
+      const prev = goalPaceSec;
+      goalPaceSec = parsed;
+      updateMainStats();
+      if (running && parsed !== prev) {
+        addCoachMessage(`Goal pace: ${formatPace(goalPaceSec)}.`, "good", {
+          speak: !vapiClientConfig.ready
+        });
+      }
+    }
+
+    function seedSparkline() {
+      paceHistory = [];
+      for (let i = 0; i < 10; i += 1) paceHistory.push(currentPace());
+      renderSparkline();
+    }
+
+    paceSlider.addEventListener("input", () => {
+      const nextPace = Number(paceSlider.value);
+      updateMainStats();
+      pushPaceReading();
+      clearTimeout(paceSliderDebounceTimer);
+      paceSliderDebounceTimer = setTimeout(() => {
+        const settled = Number(paceSlider.value);
+        trackpadPaceCoach(lastSliderPace, settled);
+        lastSliderPace = settled;
+      }, PACE_SLIDER_DEBOUNCE_MS);
+    });
+    goalPaceInput.addEventListener("change", applyGoalInput);
+    goalPaceInput.addEventListener("blur", applyGoalInput);
+    startBtn.addEventListener("click", startRun);
+    endBtn.addEventListener("click", () => {
+      void endRun();
+    });
+    voiceSendBtn.addEventListener("click", sendVoiceUtterance);
+    voiceMicBtn.addEventListener("click", () => {
+      void startVoiceListen().catch((err) => {
+        stopListenMicStream();
+        voiceMicBtn.classList.remove("listening");
+        voiceMicBtn.textContent = "Listen";
+        voiceMicBtn.disabled = false;
+        const detail = err && err.message ? String(err.message) : String(err);
+        addCoachMessage(`Listen failed to start (${detail}). Try again or use Send with typed text.`, "warn");
+      });
+    });
+    voiceInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") sendVoiceUtterance();
+    });
+    voiceVapiBtn.addEventListener("click", () => {
+      void toggleVapiVoice();
+    });
+
+    if (vapiPttBtn) {
+      vapiPttBtn.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        vapiPttUnmute(true);
+      });
+      vapiPttBtn.addEventListener("pointerup", () => {
+        vapiPttUnmute(false);
+      });
+      vapiPttBtn.addEventListener("pointerleave", () => {
+        vapiPttUnmute(false);
+      });
+      vapiPttBtn.addEventListener("pointercancel", () => {
+        vapiPttUnmute(false);
+      });
+    }
+
+    seedSparkline();
+    updateMainStats();
+    resetRouteVisual();
+    if (window.location.protocol === "file:") {
+      addCoachMessage(
+        "Connection tip: open the app from the server — run `npm start`, then visit http://localhost:8000/demo.html (file:// often blocks API calls).",
+        "warn"
+      );
+    }
+    addCoachMessage("Ready — set goal pace, then Start Run.", "good", {
+      speak: !vapiClientConfig.ready
+    });
+    void loadVapiClientConfig();
+  </script>
+</body>
+</html>

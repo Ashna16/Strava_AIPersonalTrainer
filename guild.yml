@@ -1,0 +1,23 @@
+# PaceAI — Guild AI experiment tracking
+# Compare aggressiveness settings: guild view
+#
+# Run a single trial:
+#   guild run train aggressiveness=0.5
+#
+# Run five aggressiveness levels in one batch:
+#   guild run train aggressiveness=[0.1,0.3,0.5,0.7,1.0]
+
+train:
+  description: >
+    Pull goal_pace and live_pace from Redis, compute coaching_score vs
+    aggressiveness (0.1–1.0), and log pace_error for Guild comparison.
+  main: coach_test
+  flags:
+    aggressiveness:
+      default: 0.5
+      min: 0.1
+      max: 1.0
+  sourcecode:
+    - coach_test.py
+    - guild.yml
+    - requirements.txt
